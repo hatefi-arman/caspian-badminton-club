@@ -357,7 +357,7 @@
                 // Show "افزودن به لیست" banner when search text has no exact match
                 //const hasExactMatch = players.some(p => normalizeForSearch(p.name) === normalizedQuery);
                 //if (normalizedQuery.length > 0 && !hasExactMatch) {
-                if (normalizedQuery.length > 0 && filtered.count === 0) {
+                if (normalizedQuery.length > 0 && filtered.length === 0) {
                     addNamePreview.textContent = trimmed;
                     addBtnLabel.textContent = 'افزودن به لیست';
                     addBanner.classList.remove('hidden');

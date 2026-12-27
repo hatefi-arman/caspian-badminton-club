@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شمارشگر بازیکنان بدمینتون - کاسپین</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vazirmatn Persian Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'Tahoma', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Vazirmatn', Tahoma, Arial, sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes countPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.18); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: countPop 0.2s ease-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 antialiased flex flex-col">
+
+    <!-- Top Header -->
+    <header class="bg-gradient-to-l from-teal-700 via-teal-600 to-emerald-600 text-white shadow-md">
+        <div class="max-w-2xl mx-auto px-4 py-5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center shadow-inner shrink-0">
+                    <!-- Shuttlecock Icon -->
+                    <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="18" r="3"></circle>
+                        <path d="M9.5 16L6 4l6 3 6-3-3.5 12"></path>
+                        <path d="M8 10h8"></path>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-lg sm:text-xl font-bold leading-snug truncate">شمارشگر بازی‌های بدمینتون</h1>
+                    <p class="text-teal-50 text-xs sm:text-sm mt-0.5">ثبت سریع تعداد بازی اعضا در زمین</p>
+                </div>
+            </div>
+
+            <!-- Member Count Badge Only -->
+            <div class="shrink-0 bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl px-3.5 py-2 text-center">
+                <span id="member-count-badge" class="text-sm sm:text-base font-bold whitespace-nowrap">۰ عضو</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-5 space-y-4">
+
+        <!-- Search & Quick Add Card -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3 sm:p-4">
+            <div class="relative flex items-center">
+                <svg class="w-5 h-5 text-slate-400 absolute right-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                    id="search-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="جستجو یا افزودن نام بازیکن..."
+                    class="w-full pr-11 pl-10 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-600 transition"
+                >
+                <button
+                    id="clear-search-btn"
+                    type="button"
+                    title="پاک کردن جستجو"
+                    class="hidden absolute left-2.5 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 transition"
+                >
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Add to List Banner (visible when search text doesn't match an existing player) -->
+            <div id="add-banner" class="hidden mt-3 p-3 rounded-xl bg-teal-50 border border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-sm text-teal-900">
+                    <span class="font-medium">نام «<strong id="add-name-preview" class="font-bold"></strong>» در لیست پیدا نشد.</span>
+                    <p class="text-xs text-teal-700 mt-0.5">با کلیک روی دکمه یا زدن Enter با شمارش ۱ اضافه می‌شود.</p>
+                </div>
+                <button
+                    id="add-member-btn"
+                    type="button"
+                    class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition"
+                >
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span id="add-btn-label">افزودن به لیست</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Top Toolbar: ONLY Reset Counts Button -->
+        <div class="flex items-center justify-between gap-2 px-1">
+            <span class="text-xs sm:text-sm font-medium text-slate-500">لیست بازیکنان</span>
+            <button
+                id="reset-counts-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-amber-300 hover:bg-amber-50 text-slate-700 text-xs sm:text-sm font-medium shadow-sm transition"
+            >
+                <svg class="w-4 h-4 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="1 4 1 10 7 10"></polyline>
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
+                <span>بازنشانی شمارنده‌ها</span>
+            </button>
+        </div>
+
+        <!-- Players List -->
+        <section id="members-list" class="space-y-2.5 pb-4"></section>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+            <p class="text-slate-500 text-sm">هنوز بازیکنی در لیست نیست. نام بازیکن را در کادر بالا وارد کنید.</p>
+        </div>
+    </main>
+
+    <!-- Bottom Action Bar / Footer -->
+    <footer class="bg-white border-t border-slate-200/80 shadow-sm mt-auto">
+        <div class="max-w-2xl mx-auto px-4 py-3.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button
+                    id="copy-summary-btn"
+                    type="button"
+                    class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-teal-300 hover:bg-teal-50 text-slate-700 text-xs sm:text-sm font-medium shadow-sm transition"
+                >
+                    <svg class="w-4 h-4 text-teal-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <span>کپی گزارش</span>
+                </button>
+                <button
+                    id="export-json-btn"
+                    type="button"
+                    class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-sky-300 hover:bg-sky-50 text-slate-700 text-xs sm:text-sm font-medium shadow-sm transition"
+                >
+                    <svg class="w-4 h-4 text-sky-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>خروجی JSON</span>
+                </button>
+                <button
+                    id="import-json-btn"
+                    type="button"
+                    class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-slate-700 text-xs sm:text-sm font-medium shadow-sm transition"
+                >
+                    <svg class="w-4 h-4 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span>ورودی JSON</span>
+                </button>
+                <input id="import-file-input" type="file" accept=".json,application/json" class="hidden">
+                <button
+                    id="sync-players-btn"
+                    type="button"
+                    class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50 text-slate-700 text-xs sm:text-sm font-medium shadow-sm transition"
+                >
+                    <svg class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 2v6h-6"></path>
+                        <path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path>
+                        <path d="M3 22v-6h6"></path>
+                        <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
+                    </svg>
+                    <span>همگام‌سازی لیست</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 border border-slate-100">
+            <h3 id="modal-title" class="text-base font-bold text-slate-800">تأیید عملیات</h3>
+            <p id="modal-message" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
+            <div class="flex items-center justify-end gap-2 mt-5">
+                <button
+                    id="modal-cancel"
+                    type="button"
+                    class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition"
+                >
+                    انصراف
+                </button>
+                <button
+                    id="modal-confirm"
+                    type="button"
+                    class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold transition"
+                >
+                    تأیید
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+        <div class="bg-slate-800 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg whitespace-nowrap">
+            <span id="toast-text"></span>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const STORAGE_KEY = 'badminton_club_players_v1';
+
+            // Pre-seeded sample players (only used when localStorage is empty)
+            const DEFAULT_PLAYERS = [
+                { id: 1, name: 'آرمان', count: 0 },
+                { id: 2, name: 'مطهره', count: 0 },
+                { id: 3, name: 'پانته آ', count: 0 },
+                { id: 4, name: 'افشین', count: 0 },
+            ];
+
+            // State
+            let players = loadPlayers();
+            let searchQuery = '';
+            let lastUpdatedId = null;
+            let pendingConfirmAction = null;
+            let toastTimer = null;
+
+            // DOM References
+            const memberCountBadge = document.getElementById('member-count-badge');
+            const searchInput = document.getElementById('search-input');
+            const clearSearchBtn = document.getElementById('clear-search-btn');
+            const addBanner = document.getElementById('add-banner');
+            const addNamePreview = document.getElementById('add-name-preview');
+            const addBtnLabel = document.getElementById('add-btn-label');
+            const addMemberBtn = document.getElementById('add-member-btn');
+            const resetCountsBtn = document.getElementById('reset-counts-btn');
+            const membersList = document.getElementById('members-list');
+            const emptyState = document.getElementById('empty-state');
+            const copySummaryBtn = document.getElementById('copy-summary-btn');
+            const exportJsonBtn = document.getElementById('export-json-btn');
+            const importJsonBtn = document.getElementById('import-json-btn');
+            const importFileInput = document.getElementById('import-file-input');
+            const syncPlayersBtn = document.getElementById('sync-players-btn');
+            const confirmModal = document.getElementById('confirm-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalMessage = document.getElementById('modal-message');
+            const modalCancel = document.getElementById('modal-cancel');
+            const modalConfirm = document.getElementById('modal-confirm');
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toast-text');
+
+            // Convert English digits to Persian digits
+            function toPersianDigits(num) {
+                const digits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+                return String(num).replace(/\d/g, d => digits[Number(d)]);
+            }
+
+            // Normalize text strictly for search matching
+            function normalizeForSearch(text) {
+                return String(text || '')
+                    .trim()
+                    .replace(/\s+/g, ' ')
+                    .replace(/ي/g, 'ی')
+                    .replace(/ك/g, 'ک');
+            }
+
+            // Load from localStorage
+            function loadPlayers() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) {
+                            return parsed
+                                .filter(item => item && typeof item.name === 'string' && item.name.trim())
+                                .map((item, idx) => ({
+                                    id: typeof item.id === 'number' ? item.id : Date.now() + idx,
+                                    name: item.name.trim().replace(/\s+/g, ' '),
+                                    count: Math.max(0, Math.floor(Number(item.count) || 0))
+                                }));
+                        }
+                    }
+                } catch (e) {
+                    console.error('Error loading players from localStorage:', e);
+                }
+                return DEFAULT_PLAYERS.map(p => ({ ...p }));
+            }
+
+            // Save to localStorage
+            function savePlayers() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
+                } catch (e) {
+                    console.error('Error saving players to localStorage:', e);
+                }
+            }
+
+            // Show toast feedback
+            function showToast(message) {
+                toastText.textContent = message;
+                toast.classList.remove('opacity-0', 'translate-y-2');
+                toast.classList.add('opacity-100', 'translate-y-0');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                    toast.classList.add('opacity-0', 'translate-y-2');
+                }, 2500);
+            }
+
+            // Custom confirmation modal helpers
+            function openConfirmModal(title, message, confirmText, onConfirm) {
+                modalTitle.textContent = title;
+                modalMessage.textContent = message;
+                modalConfirm.textContent = confirmText;
+                pendingConfirmAction = onConfirm;
+                confirmModal.classList.remove('hidden');
+            }
+
+            function closeConfirmModal() {
+                confirmModal.classList.add('hidden');
+                pendingConfirmAction = null;
+            }
+
+            // Render UI
+            function render() {
+                memberCountBadge.textContent = `${toPersianDigits(players.length)} عضو`;
+
+                const trimmed = searchQuery.trim().replace(/\s+/g, ' ');
+                const normalizedQuery = normalizeForSearch(trimmed);
+
+                clearSearchBtn.classList.toggle('hidden', searchQuery.length === 0);
+
+                // Filter in natural list order (no custom Persian sorting)
+                const filtered = normalizedQuery
+                    ? players.filter(p => normalizeForSearch(p.name).includes(normalizedQuery))
+                    : players;
+
+                // Show "افزودن به لیست" banner when search text has no exact match
+                //const hasExactMatch = players.some(p => normalizeForSearch(p.name) === normalizedQuery);
+                //if (normalizedQuery.length > 0 && !hasExactMatch) {
+                if (normalizedQuery.length > 0 && filtered.count === 0) {
+                    addNamePreview.textContent = trimmed;
+                    addBtnLabel.textContent = 'افزودن به لیست';
+                    addBanner.classList.remove('hidden');
+                } else {
+                    addBanner.classList.add('hidden');
+                }
+
+                membersList.innerHTML = '';
+
+                if (players.length === 0 && normalizedQuery.length === 0) {
+                    emptyState.classList.remove('hidden');
+                    return;
+                }
+                emptyState.classList.add('hidden');
+
+                filtered.forEach(player => {
+                    const row = document.createElement('div');
+                    row.className = 'bg-white rounded-2xl border border-slate-200/80 shadow-sm px-3.5 sm:px-4 py-3 flex items-center justify-between gap-3 hover:border-teal-200 transition';
+
+                    // Right side: player full name directly (no avatar/initials)
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'font-semibold text-slate-800 text-sm sm:text-base truncate flex-1';
+                    nameEl.textContent = player.name;
+
+                    // Left side: + button, count badge, - button
+                    const controls = document.createElement('div');
+                    controls.className = 'flex items-center gap-1.5 sm:gap-2 shrink-0';
+
+                    const incBtn = document.createElement('button');
+                    incBtn.type = 'button';
+                    incBtn.title = 'افزایش تعداد بازی';
+                    incBtn.className = 'w-10 h-10 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 text-white text-lg font-bold flex items-center justify-center shadow-sm transition';
+                    incBtn.textContent = '+';
+                    incBtn.addEventListener('click', () => changeCount(player.id, 1));
+
+                    const countBadge = document.createElement('div');
+                    countBadge.className = `min-w-[2.5rem] h-9 px-2.5 rounded-xl bg-teal-50 border border-teal-200/80 text-teal-800 font-bold text-base sm:text-lg flex items-center justify-center ${lastUpdatedId === player.id ? 'animate-pop' : ''}`;
+                    countBadge.textContent = toPersianDigits(player.count);
+
+                    const isZero = player.count <= 0;
+                    const decBtn = document.createElement('button');
+                    decBtn.type = 'button';
+                    decBtn.title = 'کاهش تعداد بازی';
+                    decBtn.disabled = isZero;
+                    decBtn.className = `w-10 h-10 rounded-xl border text-lg font-bold flex items-center justify-center transition ${
+                        isZero
+                            ? 'bg-slate-50 border-slate-200 text-slate-300 cursor-not-allowed'
+                            : 'bg-white border-slate-200 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 active:scale-95 text-slate-600'
+                    }`;
+                    decBtn.textContent = '−';
+                    decBtn.addEventListener('click', () => changeCount(player.id, -1));
+
+                    controls.appendChild(incBtn);
+                    controls.appendChild(countBadge);
+                    controls.appendChild(decBtn);
+
+                    row.appendChild(nameEl);
+                    row.appendChild(controls);
+                    membersList.appendChild(row);
+                });
+
+                lastUpdatedId = null;
+            }
+
+            // Increment / decrement play count
+            function changeCount(id, delta) {
+                const target = players.find(p => p.id === id);
+                if (!target) return;
+                const next = target.count + delta;
+                if (next < 0) return;
+                target.count = next;
+                lastUpdatedId = id;
+                savePlayers();
+                render();
+            }
+
+            // Add a new player with count 1
+            function addNewPlayer() {
+                const cleanName = searchQuery.trim().replace(/\s+/g, ' ');
+                const normalized = normalizeForSearch(cleanName);
+                if (!normalized) return;
+
+                if (players.some(p => normalizeForSearch(p.name) === normalized)) {
+                    showToast('این نام از قبل در لیست وجود دارد');
+                    return;
+                }
+
+                const newPlayer = {
+                    id: Date.now(),
+                    name: cleanName,
+                    count: 1
+                };
+                players.unshift(newPlayer);
+                lastUpdatedId = newPlayer.id;
+                searchQuery = '';
+                searchInput.value = '';
+                savePlayers();
+                render();
+                showToast(`«${cleanName}» با ۱ بازی اضافه شد`);
+            }
+
+            // Copy summary report to clipboard
+            function copySummary() {
+                if (players.length === 0) {
+                    showToast('لیست بازیکنان خالی است');
+                    return;
+                }
+                const lines = [
+                    '🏸 گزارش بازی‌های باشگاه بدمینتون',
+                    '------------------------',
+                    ...players.map(p => `• ${p.name}: ${toPersianDigits(p.count)} بازی`)
+                ];
+                const textarea = document.createElement('textarea');
+                textarea.value = lines.join('\n');
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('گزارش در حافظه کپی شد');
+                } catch (e) {
+                    showToast('خطا در کپی گزارش');
+                }
+                document.body.removeChild(textarea);
+            }
+
+            // Export JSON backup
+            function exportToJson() {
+                try {
+                    const blob = new Blob([JSON.stringify(players, null, 2)], { type: 'application/json;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    const dateStamp = new Date().toISOString().slice(0, 10);
+                    a.href = url;
+                    a.download = `badminton-players-${dateStamp}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    showToast('فایل JSON دانلود شد');
+                } catch (e) {
+                    showToast('خطا در ایجاد فایل JSON');
+                }
+            }
+
+            // Import JSON file (supports both string array and {name, count} object array)
+            function importFromJson(file) {
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const parsed = JSON.parse(event.target.result);
+                        if (!Array.isArray(parsed)) {
+                            throw new Error('فرمت فایل نامعتبر است');
+                        }
+                        const now = Date.now();
+                        const sanitized = [];
+                        const seen = new Set();
+
+                        parsed.forEach((item, idx) => {
+                            let rawName = '';
+                            let rawCount = 0;
+                            if (typeof item === 'string') {
+                                rawName = item;
+                            } else if (item && typeof item === 'object' && typeof item.name === 'string') {
+                                rawName = item.name;
+                                const num = Number(item.count);
+                                if (Number.isFinite(num) && num > 0) {
+                                    rawCount = Math.floor(num);
+                                }
+                            }
+                            const cleanName = rawName.trim().replace(/\s+/g, ' ');
+                            const key = normalizeForSearch(cleanName);
+                            if (cleanName && !seen.has(key)) {
+                                seen.add(key);
+                                sanitized.push({
+                                    id: item && typeof item.id === 'number' ? item.id : now + idx,
+                                    name: cleanName,
+                                    count: rawCount
+                                });
+                            }
+                        });
+
+                        if (sanitized.length === 0) {
+                            throw new Error('هیچ بازیکن معتبری پیدا نشد');
+                        }
+
+                        players = sanitized;
+                        savePlayers();
+                        render();
+                        showToast(`لیست با ${toPersianDigits(players.length)} بازیکن بازیابی شد`);
+                    } catch (e) {
+                        showToast('خطا: فایل JSON معتبر نیست');
+                    } finally {
+                        importFileInput.value = '';
+                    }
+                };
+                reader.onerror = () => {
+                    showToast('خطا در خواندن فایل');
+                    importFileInput.value = '';
+                };
+                reader.readAsText(file, 'utf-8');
+            }
+
+            // Sync from ./players.json (merges only new names without overwriting existing counts)
+            async function syncPlayersFromJson() {
+                if (window.location.protocol === 'file:') {
+                    showToast('برای همگام‌سازی، صفحه را از طریق GitHub Pages یا سرور محلی باز کنید');
+                    return;
+                }
+
+                syncPlayersBtn.disabled = true;
+                syncPlayersBtn.classList.add('opacity-60', 'cursor-wait');
+
+                try {
+                    const response = await fetch(`./players.json?t=${Date.now()}`, { cache: 'no-store' });
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    const data = await response.json();
+                    if (!Array.isArray(data)) {
+                        throw new Error('فرمت فایل نامعتبر است');
+                    }
+
+                    const existingKeys = new Set(players.map(p => normalizeForSearch(p.name)));
+                    let addedCount = 0;
+                    const now = Date.now();
+
+                    data.forEach((item, idx) => {
+                        let rawName = '';
+                        let initialCount = 0;
+                        if (typeof item === 'string') {
+                            rawName = item;
+                        } else if (item && typeof item === 'object' && typeof item.name === 'string') {
+                            rawName = item.name;
+                            const num = Number(item.count);
+                            if (Number.isFinite(num) && num > 0) {
+                                initialCount = Math.floor(num);
+                            }
+                        }
+                        const cleanName = rawName.trim().replace(/\s+/g, ' ');
+                        const key = normalizeForSearch(cleanName);
+                        if (cleanName && !existingKeys.has(key)) {
+                            existingKeys.add(key);
+                            players.push({ id: now + idx, name: cleanName, count: initialCount });
+                            addedCount++;
+                        }
+                    });
+
+                    if (addedCount > 0) {
+                        savePlayers();
+                        render();
+                        showToast(`${toPersianDigits(addedCount)} بازیکن جدید اضافه شد`);
+                    } else {
+                        showToast('لیست به‌روز است؛ بازیکن جدیدی وجود ندارد');
+                    }
+                } catch (e) {
+                    showToast('فایل players.json پیدا نشد یا خطا در خواندن آن رخ داد');
+                } finally {
+                    syncPlayersBtn.disabled = false;
+                    syncPlayersBtn.classList.remove('opacity-60', 'cursor-wait');
+                }
+            }
+
+            // Event Listeners
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                render();
+            });
+
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const normalized = normalizeForSearch(searchQuery);
+                    const hasExact = players.some(p => normalizeForSearch(p.name) === normalized);
+                    if (normalized && !hasExact) {
+                        addNewPlayer();
+                    }
+                }
+            });
+
+            clearSearchBtn.addEventListener('click', () => {
+                searchQuery = '';
+                searchInput.value = '';
+                searchInput.focus();
+                render();
+            });
+
+            addMemberBtn.addEventListener('click', addNewPlayer);
+
+            resetCountsBtn.addEventListener('click', () => {
+                if (players.length === 0) return;
+                openConfirmModal(
+                    'بازنشانی شمارنده‌ها',
+                    'آیا می‌خواهید تعداد بازی‌های همه اعضا صفر شود؟ نام اعضا حفظ خواهد شد.',
+                    'صفر کردن همه',
+                    () => {
+                        players = players.map(p => ({ ...p, count: 0 }));
+                        savePlayers();
+                        render();
+                        showToast('همه شمارنده‌ها صفر شدند');
+                    }
+                );
+            });
+
+            copySummaryBtn.addEventListener('click', copySummary);
+            exportJsonBtn.addEventListener('click', exportToJson);
+            importJsonBtn.addEventListener('click', () => importFileInput.click());
+            importFileInput.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                importFromJson(file);
+            });
+            syncPlayersBtn.addEventListener('click', syncPlayersFromJson);
+
+            modalCancel.addEventListener('click', closeConfirmModal);
+            modalConfirm.addEventListener('click', () => {
+                if (typeof pendingConfirmAction === 'function') {
+                    pendingConfirmAction();
+                }
+                closeConfirmModal();
+            });
+            confirmModal.addEventListener('click', (e) => {
+                if (e.target === confirmModal) {
+                    closeConfirmModal();
+                }
+            });
+
+            // Initial Render
+            render();
+        });
+    </script>
+</body>
+</html>

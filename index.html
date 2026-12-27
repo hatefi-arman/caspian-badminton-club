@@ -179,6 +179,7 @@
                     <span>ورودی JSON</span>
                 </button>
                 <input id="import-file-input" type="file" accept=".json,application/json" class="hidden">
+                <input id="sync-file-input" type="file" accept=".json,application/json" class="hidden">
                 <button
                     id="sync-players-btn"
                     type="button"
@@ -190,7 +191,7 @@
                         <path d="M3 22v-6h6"></path>
                         <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
                     </svg>
-                    <span>همگام‌سازی لیست</span>
+                    <span>بارگذاری فهرست</span>
                 </button>
             </div>
         </div>
@@ -257,6 +258,7 @@
             const exportJsonBtn = document.getElementById('export-json-btn');
             const importJsonBtn = document.getElementById('import-json-btn');
             const importFileInput = document.getElementById('import-file-input');
+            const syncFileInput = document.getElementById('sync-file-input');
             const syncPlayersBtn = document.getElementById('sync-players-btn');
             const confirmModal = document.getElementById('confirm-modal');
             const modalTitle = document.getElementById('modal-title');
@@ -561,64 +563,66 @@
                 reader.readAsText(file, 'utf-8');
             }
 
-            // Sync from ./players.json (merges only new names without overwriting existing counts)
-            async function syncPlayersFromJson() {
-                if (window.location.protocol === 'file:') {
-                    showToast('برای همگام‌سازی، صفحه را از طریق GitHub Pages یا سرور محلی باز کنید');
-                    return;
-                }
-
+            // Merge players from an uploaded JSON file without overwriting existing counts
+            function syncPlayersFromJson(file) {
+                if (!file) return;
                 syncPlayersBtn.disabled = true;
                 syncPlayersBtn.classList.add('opacity-60', 'cursor-wait');
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const data = JSON.parse(event.target.result);
+                        if (!Array.isArray(data)) {
+                            throw new Error('فرمت فایل نامعتبر است');
+                        }
 
-                try {
-                    const response = await fetch(`./players.json?t=${Date.now()}`, { cache: 'no-store' });
-                    if (!response.ok) {
-                        throw new Error(`HTTP ${response.status}`);
-                    }
-                    const data = await response.json();
-                    if (!Array.isArray(data)) {
-                        throw new Error('فرمت فایل نامعتبر است');
-                    }
+                        const existingKeys = new Set(players.map(p => normalizeForSearch(p.name)));
+                        let addedCount = 0;
+                        const now = Date.now();
 
-                    const existingKeys = new Set(players.map(p => normalizeForSearch(p.name)));
-                    let addedCount = 0;
-                    const now = Date.now();
-
-                    data.forEach((item, idx) => {
-                        let rawName = '';
-                        let initialCount = 0;
-                        if (typeof item === 'string') {
-                            rawName = item;
-                        } else if (item && typeof item === 'object' && typeof item.name === 'string') {
-                            rawName = item.name;
-                            const num = Number(item.count);
-                            if (Number.isFinite(num) && num > 0) {
-                                initialCount = Math.floor(num);
+                        data.forEach((item, idx) => {
+                            let rawName = '';
+                            let initialCount = 0;
+                            if (typeof item === 'string') {
+                                rawName = item;
+                            } else if (item && typeof item === 'object' && typeof item.name === 'string') {
+                                rawName = item.name;
+                                const num = Number(item.count);
+                                if (Number.isFinite(num) && num > 0) {
+                                    initialCount = Math.floor(num);
+                                }
                             }
-                        }
-                        const cleanName = rawName.trim().replace(/\s+/g, ' ');
-                        const key = normalizeForSearch(cleanName);
-                        if (cleanName && !existingKeys.has(key)) {
-                            existingKeys.add(key);
-                            players.push({ id: now + idx, name: cleanName, count: initialCount });
-                            addedCount++;
-                        }
-                    });
+                            const cleanName = rawName.trim().replace(/\s+/g, ' ');
+                            const key = normalizeForSearch(cleanName);
+                            if (cleanName && !existingKeys.has(key)) {
+                                existingKeys.add(key);
+                                players.push({ id: now + idx, name: cleanName, count: initialCount });
+                                addedCount++;
+                            }
+                        });
 
-                    if (addedCount > 0) {
-                        savePlayers();
-                        render();
-                        showToast(`${toPersianDigits(addedCount)} بازیکن جدید اضافه شد`);
-                    } else {
-                        showToast('لیست به‌روز است؛ بازیکن جدیدی وجود ندارد');
+                        if (addedCount > 0) {
+                            savePlayers();
+                            render();
+                            showToast(`${toPersianDigits(addedCount)} بازیکن جدید اضافه شد`);
+                        } else {
+                            showToast('لیست به‌روز است؛ بازیکن جدیدی وجود ندارد');
+                        }
+                    } catch (e) {
+                        showToast('خطا: فایل JSON معتبر نیست');
+                    } finally {
+                        syncFileInput.value = '';
+                        syncPlayersBtn.disabled = false;
+                        syncPlayersBtn.classList.remove('opacity-60', 'cursor-wait');
                     }
-                } catch (e) {
-                    showToast('فایل players.json پیدا نشد یا خطا در خواندن آن رخ داد');
-                } finally {
+                };
+                reader.onerror = () => {
+                    showToast('خطا در خواندن فایل');
+                    syncFileInput.value = '';
                     syncPlayersBtn.disabled = false;
                     syncPlayersBtn.classList.remove('opacity-60', 'cursor-wait');
-                }
+                };
+                reader.readAsText(file, 'utf-8');
             }
 
             // Event Listeners
@@ -669,7 +673,11 @@
                 const file = e.target.files && e.target.files[0];
                 importFromJson(file);
             });
-            syncPlayersBtn.addEventListener('click', syncPlayersFromJson);
+            syncPlayersBtn.addEventListener('click', () => syncFileInput.click());
+            syncFileInput.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                syncPlayersFromJson(file);
+            });
 
             modalCancel.addEventListener('click', closeConfirmModal);
             modalConfirm.addEventListener('click', () => {
